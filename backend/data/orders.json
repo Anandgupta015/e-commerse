@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1759902232204,
+    "email": "anandgupta@gmail.com",
+    "items": [
+      {
+        "id": 2,
+        "title": "Black Hoodie",
+        "price": 999,
+        "description": "Warm hoodie for winters",
+        "image": "https://picsum.photos/seed/2/400/300",
+        "qty": 1,
+        "selected": true
+      }
+    ],
+    "total": 999,
+    "date": "8/10/2025, 11:13:52 am"
+  },
+  {
+    "id": 1759902266273,
+    "email": "anandgupta@gmail.com",
+    "items": [
+      {
+        "id": 2,
+        "title": "Black Hoodie",
+        "price": 999,
+        "description": "Warm hoodie for winters",
+        "image": "https://picsum.photos/seed/2/400/300",
+        "qty": 1,
+        "selected": true
+      }
+    ],
+    "total": 999,
+    "date": "8/10/2025, 11:14:26 am"
+  }
+]
