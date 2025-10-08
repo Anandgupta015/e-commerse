@@ -20,8 +20,25 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, "[]");
 if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, "[]");
 
-const readJSON = (file) => JSON.parse(fs.readFileSync(file, "utf-8"));
-const writeJSON = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2));
+// --------------------
+// Helpers
+// --------------------
+const readJSON = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf-8"));
+  } catch (err) {
+    console.error(`Failed to read ${file}:`, err);
+    return [];
+  }
+};
+
+const writeJSON = (file, data) => {
+  try {
+    fs.writeFileSync(file, JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.error(`Failed to write ${file}:`, err);
+  }
+};
 
 // --------------------
 // Routes
@@ -30,6 +47,8 @@ const writeJSON = (file, data) => fs.writeFileSync(file, JSON.stringify(data, nu
 // Signup
 app.post("/signup", (req, res) => {
   const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ message: "Email and password required" });
+
   const users = readJSON(USERS_FILE);
 
   if (users.find(u => u.email === email)) {
@@ -47,6 +66,8 @@ app.post("/signup", (req, res) => {
 // Login
 app.post("/login", (req, res) => {
   const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ message: "Email and password required" });
+
   const users = readJSON(USERS_FILE);
   const user = users.find(u => u.email === email && u.password === password);
 
@@ -58,8 +79,11 @@ app.post("/login", (req, res) => {
 // Orders
 app.post("/orders", (req, res) => {
   const { email, items, total } = req.body;
-  const orders = readJSON(ORDERS_FILE);
+  if (!email || !items || !Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ message: "Invalid order data" });
+  }
 
+  const orders = readJSON(ORDERS_FILE);
   const newOrder = { id: Date.now(), email, items, total, date: new Date().toLocaleString() };
   orders.push(newOrder);
   writeJSON(ORDERS_FILE, orders);

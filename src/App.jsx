@@ -5,8 +5,8 @@ import Cart from "./components/Cart";
 import Wishlist from "./components/Wishlist";
 import OrderHistory from "./components/OrderHistory";
 import CheckoutSummary from "./components/CheckoutSummary";
-import Login from "./components/Login";
 import Signup from "./components/Signup";
+import Login from "./components/Login"; // Make sure you have a Login component
 import toast from "react-hot-toast";
 import productsData from "./data/products.json";
 
@@ -18,17 +18,18 @@ export default function App() {
   const [checkoutItems, setCheckoutItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [view, setView] = useState("login");
+  const [view, setView] = useState("login"); // "login", "signup", "shop", "wishlist", "orders", "admin"
   const [user, setUser] = useState(null);
+  const [showAuthForm, setShowAuthForm] = useState(false); // Controls Sign In / Sign Up form visibility
 
   // Load user from localStorage
   useEffect(() => {
     const savedUser = localStorage.getItem("user");
     if (savedUser) {
-      const parsed = JSON.parse(savedUser);
-      setUser(parsed);
-      setView("shop");
-      fetchOrders(parsed.email);
+      const parsedUser = JSON.parse(savedUser);
+      setUser(parsedUser);
+      setView(parsedUser.role === "admin" ? "admin" : "shop");
+      fetchOrders(parsedUser.email);
     }
   }, []);
 
@@ -53,8 +54,7 @@ export default function App() {
       localStorage.setItem("user", JSON.stringify(data));
       toast.success("Logged in successfully!");
       setView(data.role === "admin" ? "admin" : "shop");
-
-      // Fetch user orders after login
+      setShowAuthForm(false);
       fetchOrders(data.email);
     } catch (err) {
       console.error(err);
@@ -78,6 +78,7 @@ export default function App() {
 
       toast.success("Signup successful! Please login");
       setView("login");
+      setShowAuthForm(true); // show login form after signup
     } catch (err) {
       console.error(err);
       toast.error("Server error");
@@ -88,6 +89,7 @@ export default function App() {
     setUser(null);
     localStorage.removeItem("user");
     setView("login");
+    setShowAuthForm(true);
     toast.success("Logged out");
   };
 
@@ -95,7 +97,7 @@ export default function App() {
   // CART functions
   // -----------------------------
   const addToCart = (product) => {
-    if (!user) return toast.error("Please login first");
+    if (!user) return toast.error("Please login to add items to cart");
 
     setCart((prev) => {
       const exist = prev.find((i) => i.id === product.id);
@@ -113,7 +115,7 @@ export default function App() {
   const removeFromCart = (id) => setCart((prev) => prev.filter((i) => i.id !== id));
 
   const toggleWishlist = (product) => {
-    if (!user) return toast.error("Please login first");
+    if (!user) return toast.error("Please login to add/remove wishlist");
 
     const exist = wishlist.find((i) => i.id === product.id);
     if (exist) {
@@ -126,7 +128,7 @@ export default function App() {
   };
 
   // -----------------------------
-  // ORDERS functions
+  // ORDERS & CHECKOUT
   // -----------------------------
   const fetchOrders = async (email) => {
     try {
@@ -139,7 +141,7 @@ export default function App() {
   };
 
   const handleBuyClick = (selectedItems) => {
-    if (!user) return toast.error("Please login first");
+    if (!user) return toast.error("Please login to buy items");
     if (selectedItems.length === 0) return toast.error("Select items to buy");
     setCheckoutItems(selectedItems);
     setIsCheckoutOpen(true);
@@ -184,12 +186,20 @@ export default function App() {
         onOpenCart={() => setIsCartOpen(true)}
         user={user}
         onLogout={handleLogout}
-        onLogin={() => setView("login")}
+        showAuthForm={showAuthForm}
+        setShowAuthForm={setShowAuthForm}
+        onNavigate={(path) => setView(path)} // optional navigation
       />
 
-      {!user && view === "login" && <Login onLogin={handleLogin} onSwitch={() => setView("signup")} />}
-      {!user && view === "signup" && <Signup onSignup={handleSignup} onSwitch={() => setView("login")} />}
+      {/* Authentication forms */}
+      {!user && showAuthForm && view === "login" && (
+        <Login onLogin={handleLogin} onSwitch={() => setView("signup")} />
+      )}
+      {!user && showAuthForm && view === "signup" && (
+        <Signup onSignup={handleSignup} onSwitch={() => setView("login")} />
+      )}
 
+      {/* Logged in user views */}
       {user && view !== "admin" && (
         <>
           <div className="flex justify-center gap-4 my-4">
@@ -215,12 +225,7 @@ export default function App() {
 
           <main className="p-4">
             {view === "shop" && (
-              <ProductList
-                products={products}
-                addToCart={addToCart}
-                toggleWishlist={toggleWishlist}
-                wishlist={wishlist}
-              />
+              <ProductList products={products} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlist={wishlist} />
             )}
             {view === "wishlist" && (
               <Wishlist
@@ -253,12 +258,20 @@ export default function App() {
         </>
       )}
 
+      {/* Admin view */}
       {user && view === "admin" && (
         <div className="p-6 text-center">
           <h2 className="text-2xl font-semibold mb-4">Admin Dashboard</h2>
           <p>Welcome, {user.email}! You are logged in as admin.</p>
           <p className="text-gray-600 mt-2">You can manage users and orders here (coming soon).</p>
         </div>
+      )}
+
+      {/* Guest users can still see products */}
+      {!user && !showAuthForm && (
+        <main className="p-4">
+          <ProductList products={products} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlist={wishlist} />
+        </main>
       )}
     </div>
   );
